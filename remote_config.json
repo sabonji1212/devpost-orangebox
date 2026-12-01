@@ -1,0 +1,46 @@
+{
+  "parameters": {
+    "impact_peak_g": {
+      "defaultValue": {
+        "value": "4.0"
+      },
+      "description": "Pre-filter peak acceleration (g) threshold before calling the on-device detector model"
+    },
+    "freefall_ms": {
+      "defaultValue": {
+        "value": "300"
+      },
+      "description": "Pre-filter freefall duration (ms) threshold before calling the on-device detector model"
+    },
+    "window_ms": {
+      "defaultValue": {
+        "value": "1000"
+      },
+      "description": "Sensor summary aggregation window in milliseconds"
+    },
+    "replication_fanout": {
+      "defaultValue": {
+        "value": "8"
+      },
+      "description": "Maximum number of neighbor devices to replicate chain segments to"
+    },
+    "enable_voice": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Feature flag to enable Web Speech API voice check-in input"
+    },
+    "rules_version": {
+      "defaultValue": {
+        "value": "1"
+      },
+      "description": "Active prompt and pre-filter rule set version"
+    },
+    "cloud_model": {
+      "defaultValue": {
+        "value": "gemini-3.8-flash"
+      },
+      "description": "Cloud fallback and heavy-reconstruction Gemini model name"
+    }
+  }
+}

@@ -1,0 +1,74 @@
+rules_version = '2';
+
+// Sketch for the Orangebox prototype. Test with the Firebase emulator before relying on it.
+// All data is simulated. Not a certified safety system.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function hasRole(r) {
+      return signedIn() && request.auth.token.role == r;
+    }
+
+    function privileged() {
+      return hasRole('rescue') || hasRole('investigator');
+    }
+
+    function deviceDoc(flightId, deviceId) {
+      return get(/databases/$(database)/documents/flights/$(flightId)/devices/$(deviceId));
+    }
+
+    function isIncident(flightId) {
+      let flight = get(/databases/$(database)/documents/flights/$(flightId)).data;
+      return flight.status == 'incident' || (flight.meta != null && flight.meta.status == 'incident');
+    }
+
+    match /flights/{flightId} {
+      allow read: if signedIn();
+      allow write: if false;
+
+      match /devices/{deviceId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+                      && request.resource.data.ownerUid == request.auth.uid;
+        allow update: if signedIn()
+                      && resource.data.ownerUid == request.auth.uid
+                      && request.resource.data.ownerUid == resource.data.ownerUid
+                      && request.resource.data.lastSeq >= resource.data.lastSeq;
+        allow delete: if false;
+      }
+
+      // Evidence: create-only. No update. No delete.
+      match /records/{recordId} {
+        allow read: if privileged()
+                    || (signedIn()
+                        && deviceDoc(flightId, resource.data.deviceId).data.ownerUid == request.auth.uid);
+        allow create: if signedIn()
+                      && deviceDoc(flightId, request.resource.data.deviceId).data.ownerUid == request.auth.uid
+                      && request.resource.data.seq == deviceDoc(flightId, request.resource.data.deviceId).data.lastSeq + 1
+                      && request.resource.data.prevHash == deviceDoc(flightId, request.resource.data.deviceId).data.lastHash
+                      && request.resource.data.keys().hasAll(['recordId','flightId','deviceId','seat','seq','ts','type','payload','prevHash','hash','sig']);
+        allow update, delete: if false;
+      }
+
+      // Identity: only rescue or investigator roles, and only after an incident.
+      match /identities/{deviceId} {
+        allow read: if privileged()
+                    && isIncident(flightId);
+        allow create: if signedIn()
+                      && deviceDoc(flightId, deviceId).data.ownerUid == request.auth.uid;
+        allow update, delete: if false;
+      }
+
+      // Reports are written by the backend (Admin SDK bypasses rules).
+      match /reports/{reportId} {
+        allow read: if privileged();
+        allow write: if false;
+      }
+    }
+  }
+}
